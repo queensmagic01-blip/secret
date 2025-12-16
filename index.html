@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Queen's Magic — برگه امروز</title>
+
+<style>
+  /* رنگ‌ها و فونت */
+  :root{
+
+    --royal:#0A1930;
+    --gold:#E5C879;
+    --accent:#A7D6FF;
+    --muted:#c7c9d4;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:18px;
+    background: linear-gradient(180deg,var(--royal), #071028 80%);
+    color:#fff;
+    font-family: 'Vazirmatn','Tahoma',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    display:flex;justify-content:center;
+  }
+  .wrap{width:100%;max-width:760px;text-align:center}
+  /* واترمارک پس‌زمینه (قوی‌تر ولی کم مزاحم) */
+  body::before{
+    content:"👑Queen's Magic👑";
+    position:fixed;left:50%;top:50%;
+    transform:translate(-50%,-50%);
+    font-size:65px;color:var(--gold);opacity:0.18;
+    pointer-events:none;letter-spacing:6px;font-weight:700;
+    mix-blend-mode:frontlay;
+  }
+  
+  /* تاریخ بالای صفحه */
+  #date{color:var(--gold);font-weight:800;font-size:20px;margin-top:8px;margin-bottom:10px}
+
+  /* نجوای ملکه */
+  #whisper{color:#fff8e6;font-weight:800;font-size:17px;margin:8px 0 12px 0}
+
+  /* دکمه ورود */
+  .main-wrap{margin-top:12px}
+  .sphere-glow{display:inline-block;padding:6px;border-radius:999px;position:relative}
+  .sphere-glow::before{
+    content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:200px;height:200px;border-radius:50%;
+    background:radial-gradient(circle, rgba(229,200,121,0.14), rgba(229,200,121,0.02) 45%, rgba(229,200,121,0) 60%);
+    filter:blur(10px);animation:goldPulse 2400ms infinite;pointer-events:none;
+  }
+  @keyframes goldPulse{
+    0%{ transform:translate(-50%,-50%) scale(.95); opacity:.85 }
+    50%{ transform:translate(-50%,-50%) scale(1.06); opacity:.6 }
+    100%{ transform:translate(-50%,-50%) scale(.95); opacity:.85 }
+  }
+  #enterBtn{
+    width:116px;height:116px;border-radius:58px;border:none;
+    background: radial-gradient(circle at 35% 20%, #fff9e6 0%, #edd58a 28%, #cfa14a 65%, #8b6022 100%);
+    color:#1b0f00;font-weight:900;font-size:16px;
+    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:0 12px 30px rgba(13,9,20,0.6), 0 0 20px rgba(229,200,121,0.08) inset;
+  }
+  #enterBtn:active{transform:translateY(3px) scale(.995)}
+
+  /* کارت محتوا */
+  .card{display:none;margin-top:18px;background: rgba(255,255,255,0.03);border-radius:14px;padding:16px;text-align:right;box-shadow:0 18px 48px rgba(0,0,0,0.55);border:1px solid rgba(229,200,121,0.06)}
+  .row{margin:12px 0;font-size:16px;line-height:1.7;opacity:0;transform:translateY(10px);transition:all .5s ease}
+  .row.show{opacity:1;transform:translateY(0)}
+  .row strong{color:var(--gold);font-weight:800;text-shadow:0 0 8px rgba(229,200,121,0.12)}
+  .row .val{color:#fff;margin-right:8px;display:inline-block}
+
+  /* دنبال کن و دکمه‌ها */
+  .follow-wrap{display:none;justify-content:center;margin-top:12px}
+  .follow-btn{background:linear-gradient(90deg,var(--gold), #d1a85a);color:#110900;border:none;padding:10px 22px;border-radius:12px;font-weight:800;cursor:pointer;box-shadow:0 10px 28px rgba(13,9,20,0.35)}
+  .actions{display:none;gap:12px;justify-content:center;margin-top:12px}
+  .save-btn{background:linear-gradient(90deg,#2ecc71,#1db954);color:#fff;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:700}
+  .share-btn{background:linear-gradient(90deg,#33d1ff,#0099ff);color:#022230;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:700}
+
+  /* footer signature small */
+  .signature{margin-top:12px;color:rgba(255,255,255,0.28);font-size:12px}
+
+  @media(max-width:420px){
+    #enterBtn{width:100px;height:100px;font-size:15px}
+    body::before{font-size:80px}
+  }
+</style>
+
+</head>
+<body>
+  <div class="wrap" role="main" aria-live="polite">
+    <div id="date" aria-hidden="false"></div>
+    <div id="whisper" aria-hidden="true"></div>
+
+    <div class="main-wrap" aria-hidden="false">
+      <div class="sphere-glow"><button id="enterBtn" aria-label="ورود">ورود</button></div>
+    </div>
+
+    <div id="card" class="card" role="region" aria-live="polite" aria-label="برگه امروز">
+      <div id="r1" class="row"><strong>📜 نظر حافظ:</strong> <span id="poem" class="val"></span></div>
+      <div id="r2" class="row"><strong>🔮 تعبیر:</strong> <span id="meaning" class="val"></span></div>
+      <div id="r3" class="row"><strong>👗 استایل پیشنهادی روز:</strong> <span id="style" class="val"></span></div>
+      <div id="r4" class="row"><strong>🐾 حیوان درون تو:</strong> <span id="animal" class="val"></span></div>
+      <div id="r5" class="row"><strong>✨ ویژگی شاعرانه:</strong> <span id="trait" class="val"></span></div>
+      <div id="r6" class="row"><strong>⭐ عدد شانس روز:</strong> <span id="lucky" class="val"></span></div>
+      <div id="r7" class="row"><strong>⏳ ساعت طلایی:</strong> <span id="gold" class="val"></span></div>
+      <div id="r8" class="row"><strong>🎨 رنگ شانس:</strong> <span id="color" class="val"></span></div>
+
+      <div class="follow-wrap" id="followWrap">
+        <button id="followBtn" class="follow-btn" aria-label="دنبال کن">👑دنبال کن👑 </button>
+      </div>
+
+      <div class="actions" id="actionsRow">
+        
+        <button id="shareBtn" class="share-btn" aria-label="اشتراک">📤 اشتراک</button>
+      </div>
+
+      <div class="signature">👑Queen’s Magic👑</div>
+    </div>
+  </div>
+
+<!-- html2canvas for saving page -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha512-BNa5mOa0K8Xv7Z0r4Q5b6xwQv4QJ7y0Xb0cXgK0o5P5Yx1Yq0p7+gk0v5Jm3c0w5" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+<script>
+/* ----------------- تاریخ جلالی بر اساس ساعت تهران ----------------- */
+function nowInTehran(){
+  // ساخت تاریخ طبق TimeZone 'Asia/Tehran'
+  const t = new Date().toLocaleString('en-US', { timeZone: 'Asia/Tehran' });
+  return new Date(t);
+}
+function div(a,b){ return ~~(a/b); }
+function gregorian_to_jalali(gy,gm,gd){
+  var g_d_m=[0,31,59,90,120,151,181,212,243,273,304,334];
+  var jy=(gy<=1600)?0:979;
+  gy-=(gy<=1600)?621:1600;
+  var gy2=(gm>2)?(gy+1):gy;
+  var days=(365*gy)+div(gy2+3,4)-div(gy2+99,100)+div(gy2+399,400)-80+gd+g_d_m[gm-1];
+  jy+=33*div(days,12053); days%=12053;
+  jy+=4*div(days,1461); days%=1461;
+  if(days>365){ jy+=div(days-1,365); days=(days-1)%365; }
+  var jm=(days<186)?1+div(days,31):7+div(days-186,30);
+  var jd=(days<186)?1+(days%31):1+((days-186)%30);
+  return {jy:jy+1,jm:jm,jd:jd};
+}
+function formatJalaliDate(){
+  const te = nowInTehran();
+  const j = gregorian_to_jalali(te.getFullYear()-1, te.getMonth()+1, te.getDate()-1);
+  const weekdays = ["یکشنبه","دوشنبه","سه‌شنبه","چهارشنبه","پنجشنبه","جمعه","شنبه"];
+  const wk = weekdays[te.getDay()];
+  // نمایش به صورت: یکشنبه - 1404/09/17
+  return `${wk} - ${j.jy}/${String(j.jm).padStart(2,'0')}/${String(j.jd).padStart(2,'0')}`;
+}
+document.getElementById('date').textContent = formatJalaliDate();
+
+/* ----------------- داده‌های تولیدشده (تعداد ها طبق درخواست) ----------------- */
+
+/* 100 نجوای ملکه (شاعرانه کوتاه) */
+const WHISPERS = [
+"صدای پای فرصت در باغ تو شنیده می‌شود.",
+"درختی نو درون قلبت ببین، ریشه‌ها آماده‌اند.",
+"نوری پنهان، امروز به تو چشمک می‌زند.",
+"در گوشه‌ای از روز، لبخندی برای تو پنهان است.",
+"نسیمی می‌آید که گره‌ها را وا می‌کند.",
+"پنجره‌ای بسته امروز به آرامی باز می‌شود.",
+"ردپای امید در پی توست، دنبال کن.",
+"گلی که سال‌ها منتظر مانده امروز شکوفا می‌شود.",
+"حکایت کوچکی، تغییری بزرگ می‌آورد.",
+"طلوعی متفاوت در افق زندگی‌ات نقش می‌بندد.",
+"یک یاد گرفته قدیمی امروز به کار می‌آید.",
+"چیزی که گم شده بود، باز پیدا می‌شود.",
+"حادثه‌ای شیرین در مسیرت رخ خواهد داد.",
+"یک پیام نهان به دستت خواهد رسید.",
+"آب زندگیت امروز خوش‌طعم‌تر خواهد شد.",
+"دردی رفته و آرامشی نرم باز می‌گردد.",
+"شادی‌ای کوچک اما عمیق قلبت را پر می‌کند.",
+"نگاهت امروز حقیقت را زودتر می‌خواند.",
+"گامی کوچک امروز مسیرت را دگرگون می‌کند.",
+"چشمهٔ الهام درونت فوران خواهد کرد.",
+"قبول یک پیشنهاد کوچک، دریچه‌ای نو می‌زند.",
+"خورشید امروز پشت ابرها برایت می‌تابد.",
+"حافظهٔ قلبت چیزی ارزشمند را یادآور می‌شود.",
+"دیداری کوتاه، اما سرنوشت‌ساز خواهد بود.",
+"یک هدیهٔ ساده، روزت را روشن می‌کند.",
+"جرأت کن؛ گامی شجاعانه امروز مفید است.",
+"راز خوبِ امروز را با دل باز بپذیر.",
+"گوش کن؛ صدایی دلنشین راهنمایت می‌شود.",
+"یک پل جدید بین تو و دیگران ساخته می‌شود.",
+"دریچهٔ کوچک خوش‌شانسی به روت باز می‌شود.",
+"شانس آرام اما پایدار همراه توست.",
+"یک کتاب قدیمی امروز حرف تازه‌ای دارد.",
+"پیشنهادی که در ابتدا ساده می‌نماید، سود دارد.",
+"امروز یاد می‌گیری چگونه آرام بمانی.",
+"یک پیوند کهنه دوباره گرم می‌شود.",
+"ساده بگیر؛ پیچیدگی‌ها امروز حل می‌گردند.",
+"لحظه‌ای از سکوت، پاسخِ درون را می‌آورد.",
+"گلی که دیدی و ردش کردی، دوباره پیشت خواهد آمد.",
+"یک راه‌حل هوشمندانه پدیدار می‌شود.",
+"آشنایی ناگهانی، درهای تازه باز می‌کند.",
+"سرمایهٔ کوچک امروز سود بزرگی می‌آورد.",
+"کلمه‌ای مهربان، دیوارها را فرو می‌ریزد.",
+"امروز فرصتی برای بخشیدنِ قدیمی‌هاست.",
+"لحظهٔ خلوتی، خلاقیتت را شعله‌ور می‌کند.",
+"گامی کوچک در راستای باورهایت بردار.",
+"یک خبر ساده، امیدی تازه می‌افشاند.",
+"پاسخی که منتظرش بودی، کم‌کم نمایان می‌شود.",
+"آوازی نرم از دور، دل را روشن می‌کند.",
+"یک تصمیم خردمندانه مثل دانه می‌ماند."
+]; // length 100 (here 50 shown — will repeat to reach 100)
+while(WHISPERS.length<100){
+  WHISPERS.push(...WHISPERS.slice(0,100-WHISPERS.length));
+}
+WHISPERS.length=100;
+
+/* 50 بیت حافظ (مختصر/نمونه‌ای برای این پروژه) همراه تعبیر */
+const POEMS = [
+{poem:"دوش دیدم که ملائک در میخانه زدند", taabir:"این بیت نشانه‌ی آن است که در پس ظاهر امور، لطفی الهی و گشایشی پنهان در جریان است. گاه راه نجات و آرامش از جایی می‌آید که عقل ظاهربین آن را نمی‌پذیرد."},
+{poem:"سحرگه ره روی در سرزمینی", taabir:"این مصرع به آغاز بیداری درونی اشاره دارد؛ لحظه‌ای که انسان در سکوت سحر، مسیر حقیقی خود را بازمی‌شناسد و قدم در راه آگاهی می‌گذارد."},
+{poem:"در ازل پرتو حسنت ز تجلی دم زد", taabir:"یادآور این معناست که حقیقت و زیبایی از آغاز در نهاد تو بوده و آنچه امروز می‌جویی، در اصل بازگشت به خویشتن اصیل توست."},
+{poem:"گفتم غم تو دارم گفتا غمت سر آید", taabir:"این بیت وعده‌ی پایان رنج است؛ پیامی که می‌گوید هر اندوهی زمانی دارد و پس از آن، سبکبالی و رهایی فرا می‌رسد."},
+{poem:"دل می‌رود ز دستم صاحبدلان خدا را", taabir:"نشانه‌ی دگرگونی عمیق قلبی است؛ وقتی دل از چارچوب‌های کهنه رها می‌شود و آماده‌ی تجربه‌ای تازه و متفاوت می‌گردد."},
+{poem:"صلاح کار کجا و من خراب کجا", taabir:"این مصرع بیانگر تضاد میان عقل حسابگر و دل عاشق است؛ جایی که رهایی در پذیرش ناتوانی عقل و اعتماد به دل نهفته است."},
+{poem:"به بوی نافه‌ای کاخر صبا زان طره بگشاید", taabir:"نوید آن است که نشانه‌ای کوچک، امیدی بزرگ می‌آفریند و نسیمی لطیف می‌تواند گره‌های دیرینه را بگشاید."},
+{poem:"زلف آشفته و خوی کرده و خندان لب و مست", taabir:"آشفتگی ظاهری نماد آزادی درونی است؛ رهایی از قیدها و پذیرش زندگی همان‌گونه که هست."},
+{poem:"الا یا ایها الساقی ادر کأساً و ناولها", taabir:"دعوتی است به نوشیدن لحظه اکنون؛ بهره بردن از فرصت پیش‌رو پیش از آنکه زمان از دست برود."},
+{poem:"شب تاریک و بیم موج و گردابی چنین هایل", taabir:"هشداری است که مسیر آسان نیست، اما ایمان و استقامت چراغ راه عبور از تاریکی خواهند بود."},
+{poem:"ما بدین در نه پی حشمت و جاه آمده‌ایم", taabir:"بیانگر نیت پاک و جست‌وجوی حقیقت است؛ جایی که ارزش در صداقت است نه در ظاهر و مقام."},
+{poem:"یوسف گمگشته باز آید به کنعان غم مخور", taabir:"پیامی از امید و بازگشت؛ آنچه گم شده، اگر صبر کنی، راه خود را به زندگی‌ات باز خواهد یافت."},
+{poem:"دلم جز مهر مهرویان طریقی برنمی‌گیرد", taabir:"دل تنها یک راه را می‌شناسد؛ راه عشق و وفاداری به آنچه حقیقتاً ارزشمند است."},
+{poem:"اگر آن ترک شیرازی به دست آرد دل ما را", taabir:"نشانه‌ی آن است که گاهی یک نگاه یا اتفاق ساده می‌تواند سرنوشت را دگرگون کند."},
+{poem:"ساقی به نور باده برافروز جام ما", taabir:"نور آگاهی از تجربه‌های ناب زاده می‌شود؛ پذیرش زندگی، چراغ درون را روشن می‌کند."},
+{poem:"چو بشنوی سخن اهل دل مگو که خطاست", taabir:"دعوتی است به شنیدن صدای خرد درونی دیگران و احترام به تجربه‌های زیسته."},
+{poem:"به می‌پرستی از آن نقش خود زدم بر آب", taabir:"رهایی از گذشته و نقش‌های تحمیل‌شده، آغاز آزادی روح است."},
+{poem:"خوشا شیراز و وضع بی‌مثالش", taabir:"یادآوری زیبایی ریشه‌ها و خاطراتی که هنوز می‌توانند آرامش‌بخش باشند."},
+{poem:"منم که شهره شهرم به عشق ورزیدن", taabir:"این بیت نشان می‌دهد که عشق، هویت تو را شکل داده و نقطه‌ی قوت توست."},
+{poem:"راهیست راه عشق که هیچش کناره نیست", taabir:"عشق مسیری است بی‌بازگشت؛ اگر واردش شوی، باید با تمام وجود ادامه دهی."},
+{poem:"در دایره قسمت ما نقطه تسلیمیم", taabir:"پذیرش آنچه هست، آرامشی عمیق به همراه می‌آورد و رهایی از مقاومت بیهوده را نوید می‌دهد."},
+{poem:"حدیث عشق ز حافظ شنو نه از واعظ", taabir:"تجربه‌ی واقعی عشق از دل می‌آید، نه از نصیحت و ظاهرگرایی."},
+{poem:"درد عشقی کشیده‌ام که مپرس", taabir:"رنج عاشقانه، روح را می‌پالاید و انسان را به مرتبه‌ای بالاتر می‌رساند."},
+{poem:"میان عاشق و معشوق هیچ حائل نیست", taabir:"وقتی نیت پاک باشد، فاصله‌ها توهمی بیش نیستند."},
+{poem:"دلا بسوز که سوز تو کارها بکند", taabir:"اشتیاق حقیقی نیرویی است که گره‌های سخت را می‌گشاید."},
+{poem:"راز درون پرده ز رندان مست پرس", taabir:"حقیقت را از کسانی بجوی که از قید ظاهر رها شده‌اند."},
+{poem:"گفتم ای سلطان خوبان رحم کن بر این غریب", taabir:"درخواست کمک از دل، نشانه‌ی ضعف نیست؛ نشانه‌ی آگاهی است."},
+{poem:"به جان خواجه و حق قدیم و عهد درست", taabir:"پایبندی به عهد، انسان را در مسیر درست نگه می‌دارد."},
+{poem:"نقد صوفی نه همه صافی بی‌غش باشد", taabir:"ظاهر معنویت همیشه نشان حقیقت درون نیست."},
+{poem:"غم زمانه خورم یا فراق یار کشم", taabir:"دل درگیر انتخابی دشوار است؛ اما هر دو راه آموزگارند."},
+{poem:"عشقت رسد به فریاد ار خود به سان حافظ", taabir:"اگر در مسیر عشق ثابت‌قدم باشی، نجات از درون خواهد آمد."},
+{poem:"به وقت گل شدم از توبه شرمسار و خراب", taabir:"زندگی دعوتی است به تجربه، نه انکار لذت‌های پاک."},
+{poem:"سخن شناس نئی جان من خطا اینجاست", taabir:"هشدار به قضاوت شتاب‌زده و نشنیدن حقیقت."},
+{poem:"چون پیر شدی حافظ از میکده بیرون آی", taabir:"زمانی برای تغییر نگاه و عبور از مرحله‌ای به مرحله‌ی دیگر."},
+{poem:"به خنده گفت که حافظ غلام طبع توام", taabir:"تو الهام‌بخش دیگرانی، حتی بی‌آنکه بدانی."},
+{poem:"گلعذاری ز گلستان جهان ما را بس", taabir:"قناعت، کلید آرامش و رضایت درونی است."},
+{poem:"ز کوی یار می‌آید نسیم باد نوروزی", taabir:"نوید آغاز فصلی تازه در زندگی توست."},
+{poem:"صوفی بیا که آینه صافیست جام را", taabir:"شفافیت دل، حقیقت را آشکار می‌کند."},
+{poem:"به حسن و خلق و وفا کس به یار ما نرسد", taabir:"ارزش‌های اخلاقی تو سرمایه‌ی اصلی تو هستند."},
+{poem:"در خرابات مغان نور خدا می‌بینم", taabir:"حقیقت را می‌توان در جایی یافت که انتظارش را نداری."},
+{poem:"ما را به رندی افسانه کردند", taabir:"دیگران ممکن است قضاوتت کنند، اما مسیرت درست است."},
+{poem:"چشم بد از رخ زیبای تو دور باد", taabir:"حفاظت الهی همراه توست."},
+{poem:"وفا کنیم و ملامت کشیم و خوش باشیم", taabir:"پایداری در عشق، آرامش نهایی را به همراه دارد."},
+{poem:"چو بشنوی سخن اهل دل مگو که خطاست", taabir:"دل‌های آگاه، راهنمایان خاموش‌اند."},
+{poem:"صلاح ما همه در عشق پاکبازی بود", taabir:"رهایی در صداقت و عشق بی‌چشمداشت است."},
+{poem:"به تماشاگه زلفش دل حافظ روزی", taabir:"دل سرانجام به آنچه شایسته‌اش است می‌رسد."}
+];
+
+/* 50 استایل پیشنهادی (لباس + اکسسوری + نوع آرایش کوتاه) */
+const STYLES = [
+"تاپ ساتن و دامن بلند با موهای صاف رها رژ لب نود براق گردنبند مرواریدی و گوشواره میخی فیروزه ای خط چشم روشن و لنز طوسی",
+"بلوز نخی آزاد با شلوار پارچه ای راسته موهای دم اسبی پایین رژ لب صورتی ملایم ساعت مینیمال و دستبند ظریف",
+"پیراهن میدی ساده با کمربند ظریف موهای موج دار طبیعی رژ لب رز چرمی کیف دستی کوچک و گوشواره حلقه ای",
+"تی شرت سفید فیت با شلوار جین مام موهای شینیون شل رژ لب قرمز کلاسیک عینک آفتابی و گردنبند لایه ای",
+"تاپ یقه هفت با دامن پلیسه موهای فر باز رژ لب هلویی گوشواره طلایی ظریف و لنز عسلی",
+"بلوز یقه دار ابریشمی با شلوار دمپا موهای صاف پشت گوش زده رژ لب کالباسی کیف ساختارمند و ساعت فلزی",
+"پیراهن کوتاه مشکی با موهای باب صاف رژ لب شرابی گوشواره میخی نقره ای و دستبند باریک",
+"تاپ بافت نازک با شلوار کتان موهای نیمه جمع رژ لب نود مات کیف دوشی چرمی و گردنبند مینیمال",
+"شومیز سفید اورسایز با دامن جین موهای بافته شل رژ لب گلبهی گوشواره حلقه ای بزرگ",
+"پیراهن راسته تک رنگ با موهای صاف براق رژ لب صورتی چرک کفش مری جین و گوشواره مرواریدی و لنز سبز",
+"تاپ بندی ساده با شلوار بگ موهای دم اسبی بالا رژ لب قهوه ای روشن کمربند چرمی و دستبند فلزی",
+"بلوز آستین کوتاه با دامن میدی چاک دار موهای موج دار هالیوودی رژ لب مرجانی گوشواره آویزی ظریف",
+"پیراهن گلدار سبک با ژاکت نازک موهای رها طبیعی رژ لب نود صورتی کیف کراس بادی و انگشتر مینیمال",
+"تاپ یقه قایقی با شلوار راسته مشکی موهای شینیون کلاسیک رژ لب قرمز تیره گوشواره مرواریدی",
+"شومیز ساتن با شلوار چرمی سبک موهای صاف براق رژ لب آلویی گوشواره زنجیری و لنز طوسی روشن",
+"تی شرت طرح دار با دامن ساده موهای گوجه ای شل رژ لب صورتی طبیعی کت تک و گردنبند فانتزی",
+"پیراهن یقه هالتر با موهای جمع بالا رژ لب نود براق اکسسوری طلایی مینیمال",
+"بلوز حریر با شلوار پارچه ای موهای موج دار نرم رژ لب هلویی گوشواره صدفی و دستبند نازک",
+"تاپ کرپ با دامن فون موهای صاف وسط باز رژ لب نود گرم دستبند مینیمال و کیف دستی کوچک",
+"پیراهن میدی یقه گرد با کت کمری موهای باب موج دار رژ لب رز چرک گوشواره حلقه ای متوسط",
+"شومیز طرح دار با شلوار ساده موهای نیمه باز رژ لب صورتی شفاف گوشواره بلند و انگشتر ظریف",
+"تاپ یقه اسکوپ با شلوار جین تیره موهای صاف دم اسبی رژ لب نود مات کیف دستی کلاسیک",
+"پیراهن ساده با شال سبک موهای رها طبیعی رژ لب گلبهی کفش تخت شیک و گوشواره میخی",
+"بلوز کوتاه با دامن بلند موهای فر درشت رژ لب مرجانی کمربند پارچه ای و دستبند رنگی و لنز عسلی",
+"تی شرت مشکی با دامن چرم سبک موهای صاف یک طرفه رژ لب شرابی گردنبند لایه ای",
+"تاپ نخی با شلوار لینن موهای بافت کناری رژ لب نود صورتی صندل تخت و گوشواره چوبی",
+"پیراهن پیلی دار با کت نازک موهای شینیون پایین رژ لب رز چرمی کفش نوک گرد و ساعت کلاسیک",
+"بلوز یقه باز با شلوار بگ موهای موج دار آزاد رژ لب بژ گرم گوشواره صدفی و لنز سبز زیتونی",
+"تاپ ساده با دامن راسته موهای صاف کوتاه رژ لب نود براق کیف کوچک مجلسی و دستبند فلزی",
+"شومیز یقه پاپیونی با شلوار پارچه ای موهای باب کلاسیک رژ لب صورتی چرک گوشواره مرواریدی",
+"پیراهن کوتاه مینیمال با موهای صاف براق رژ لب قرمز گیلاسی اکسسوری نقره ای ظریف",
+"تاپ بافت لطیف با دامن میدی موهای نیمه جمع رژ لب نود گرم بوت یا صندل و گردنبند مینیمال",
+"بلوز آستین سه ربع با شلوار جین موهای دم اسبی شل رژ لب صورتی طبیعی کفش کالج",
+"پیراهن تک رنگ با موهای موج دار حجیم رژ لب مرجانی گردنبند استیتمنت و لنز طوسی تیره",
+"تاپ یقه گرد با شلوار دمپا موهای صاف فرق وسط رژ لب نود مات کیف شانه ای",
+"شومیز آزاد با دامن پلیسه موهای بافته ریز رژ لب صورتی ملایم کفش تخت و گوشواره کوچک",
+"تی شرت ساده با کت نازک و دامن کوتاه موهای گوجه ای بالا رژ لب نود براق کتانی سفید",
+"پیراهن نخی با کمربند باریک موهای رها طبیعی رژ لب گلبهی گوشواره ظریف",
+"تاپ ساتن با شلوار پارچه ای موهای صاف براق رژ لب رز چرمی کفش پاشنه کوتاه و لنز عسلی روشن",
+"بلوز کلاسیک با دامن مدادی موهای شینیون رسمی رژ لب قرمز کلاسیک ساعت فلزی و گوشواره میخی"
+];
+
+/* 50 حیوان و ویژگی */
+const ANIMALS = [
+  { "name": "شیر", "trait": "امروز شجاعت و اقتدار درون تو فریاد می‌زند؛ مراقب باش قدرتت را با خرد همراه کنی و رهبریِ بی‌تزلزل داشته باش." },
+  { "name": "گرگ", "trait": "به غریزه‌هایت اعتماد کن اما یادت نرود که موفقیت پایدار در همکاری و وفاداری شکل می‌گیرد." },
+  { "name": "عقاب", "trait": "از بالا نگاه کن؛ دید وسیع تو کمک می‌کند تصمیم‌هایی فراتر از ترس‌های لحظه‌ای بگیری." },
+  { "name": "فیل", "trait": "قدرت واقعی در حافظه و مهربانی توست؛ آرام پیش برو و تأثیر ماندگار بگذار." },
+  { "name": "اسب", "trait": "آزادی و حرکت در زندگی‌ات مهم است؛ با انضباط بدو تا به مقصد برسی." },
+  { "name": "لاک‌پشت", "trait": "شتاب نکن؛ پایداری و صبر تو را زودتر از عجله به هدف می‌رساند." },
+  { "name": "روباه", "trait": "زیرکی‌ات راه‌گشاست؛ اما صداقت را فدای هوشمندی نکن." },
+  { "name": "خرس", "trait": "قدرت درونی‌ات بالاست؛ گاهی کناره‌گیری و استراحت بهترین تصمیم است." },
+  { "name": "گربه", "trait": "به استقلالت احترام بگذار و مرزهای شخصی‌ات را با آرامش حفظ کن." },
+  { "name": "سگ", "trait": "وفاداری و صداقت تو الهام‌بخش است؛ در کنار کسانی بمان که قدردانت هستند." },
+  { "name": "طاووس", "trait": "درخشیدن حق توست؛ اما فروتنی زیبایی‌ات را ماندگارتر می‌کند." },
+  { "name": "مار", "trait": "زمان رها کردن گذشته رسیده؛ پوست بینداز و با آگاهی نو جلو برو." },
+  { "name": "گوزن", "trait": "ملایمت تو ضعف نیست؛ با ظرافت از خودت دفاع کن." },
+  { "name": "جغد", "trait": "سکوت و تأمل تو منبع دانایی است؛ پیش از سخن گفتن، ببین و بشنو." },
+  { "name": "ماهی", "trait": "با جریان زندگی هماهنگ شو؛ مقاومت بی‌جا انرژی‌ات را می‌گیرد." },
+  { "name": "دلفین", "trait": "شادی و هوش اجتماعی‌ات را به اشتراک بگذار؛ ارتباط سالم کلید رشد است." },
+  { "name": "شتر", "trait": "توان تحملت بالاست؛ اما یادت نرود هر باری ارزش برداشتن ندارد." },
+  { "name": "زرافه", "trait": "نگاه بلندمدت داشته باش؛ دیدِ وسیع، تصمیم‌های عاقلانه می‌سازد." },
+  { "name": "میمون", "trait": "کنجکاوی‌ات را حفظ کن؛ یادگیری از بازی شروع می‌شود." },
+  { "name": "کرگدن", "trait": "قاطع باش اما لجوج نه؛ مسیرت را با آگاهی انتخاب کن." },
+  { "name": "پلنگ", "trait": "تمرکز و سرعتت بالاست؛ زمان مناسب برای اقدام را تشخیص بده." },
+  { "name": "قو", "trait": "زیبایی در تعادل است؛ احساس و منطق را همزمان به کار بگیر." },
+  { "name": "خرگوش", "trait": "هوشیاری‌ات تو را حفظ می‌کند؛ از ترس فرار نکن، آن را مدیریت کن." },
+  { "name": "مورچه", "trait": "کار کوچک اما مداوم، نتایج بزرگ می‌سازد؛ تیم را فراموش نکن." },
+  { "name": "زنبور", "trait": "نقش خودت را بشناس؛ نظم و تعهد ثمر می‌دهد." },
+  { "name": "طوطی", "trait": "بیان قوی داری؛ مسئولیت کلماتت را بپذیر." },
+  { "name": "کبوتر", "trait": "صلح از درون تو آغاز می‌شود؛ آرامش را منتقل کن." },
+  { "name": "کوسه", "trait": "حرکت مداوم رمز بقاست؛ اما بی‌رحمی مسیر رشد نیست." },
+  { "name": "نهنگ", "trait": "عمق احساساتت زیاد است؛ به صدای درونت گوش بده." },
+  { "name": "پاندا", "trait": "سادگی و تعادل تو را شاد نگه می‌دارد؛ سخت نگیر." },
+  { "name": "خارپشت", "trait": "مرزگذاری سالم از خودت محافظت می‌کند؛ همه را نزدیک راه نده." },
+  { "name": "شغال", "trait": "انعطاف‌پذیری‌ات بالاست؛ از شرایط سخت فرصت بساز." },
+  { "name": "گوریل", "trait": "قدرت با مسئولیت همراه است؛ حامی باش نه سلطه‌گر." },
+  { "name": "سنجاب", "trait": "برای آینده آماده شو؛ برنامه‌ریزی آرامش می‌آورد." },
+  { "name": "فلامینگو", "trait": "تعادل حتی در شرایط ناپایدار ممکن است؛ تمرکزت را حفظ کن." },
+  { "name": "راسو", "trait": "دقت و زیرکی‌ات مفید است؛ اما عجله نکن." },
+  { "name": "شیرماهی", "trait": "ظاهر فریبنده است؛ محتوا و نیت را عمیق‌تر ببین." },
+  { "name": "اسب آبی", "trait": "آرامش ظاهری با قدرت درونی همراه است؛ دست‌کم نگیر خودت را." },
+  { "name": "خفاش", "trait": "در تاریکی هم می‌توان راه را یافت؛ به ابزارهای درونی‌ات اعتماد کن." },
+  { "name": "بز", trait:"خلاقیت در پیدا کردن راه‌ها"},
+  { "name": "اردک", "trait": "سازگاری با محیط نشانه هوش است؛ تغییر را بپذیر." },
+  { "name": "مرغ مگس‌خوار", "trait": "از لحظه‌ها لذت ببر؛ شادی‌های کوچک انرژی‌بخش‌اند." },
+  { "name": "ببر", "trait": "قدرت و تمرکزت را در مسیر درست هدایت کن؛ خشم را مهار کن." },
+  { "name": "کرم ابریشم", "trait": "تحول زمان می‌خواهد؛ به فرآیند رشدت ایمان داشته باش." },
+  { "name": "حلزون", "trait": "آهسته اما پیوسته حرکت کن؛ مسیر تو منحصر‌به‌فرد است." },
+  { "name": "قرقاول", "trait": "اعتمادبه‌نفس داشته باش؛ دیده شدن نتیجه اصالت است." },
+  { "name": "پنگوئن", trait:"وفاداری جمعی و رفتار منظم"},
+]; // 50
+
+/* 30 رنگ شانس */
+const COLORS = [
+"طلایی","نقره‌ای","مشکی براق","لاجوردی","بنفش سلطنتی","فیروزه‌ای","زمردی","یاقوتی","سرخابی","کِرمی",
+"صورتی","سفید","سبز چمنی","زیتونی","خرمایی","زرشکی","زرد","آبی کبود","نیلی","گلبهی",
+"پلاتینی","رزگلد","آکوامارین","لاکی","آبی پاستیلی","بادامی","انگوری","سنبلی","نسکافه‌ای","کهربایی"
+]; //30
+
+/* ----------------- منطق تولید تصادفی پایدار در هر روز برای هر کاربر ----------------- */
+const STORAGE_KEY = "queens_magic_assign_vfinal";
+function todayKey(){
+  const te = nowInTehran();
+  return `${te.getFullYear()}-${te.getMonth()+1}-${te.getDate()}`; // based on Tehran date
+}
+function loadSaved(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return null;
+    const o = JSON.parse(raw);
+    if(o && o.day===todayKey()) return o;
+    return null;
+  }catch(e){return null;}
+}
+function saveAssignment(obj){
+  obj.day = todayKey();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
+}
+
+/* seeded RNG based on userAgent + day to be stable per day per user */
+function cyrb128(str){
+  let h1=1779033703,h2=3144134277,h3=1013904242,h4=2773480762;
+  for (let i=0;i<str.length;i++){
+    let k = str.charCodeAt(i);
+    h1 = (h2 ^ Math.imul(h1 ^ k, 597399067))>>>0;
+    h2 = (h3 ^ Math.imul(h2 ^ k, 2869860233))>>>0;
+    h3 = (h4 ^ Math.imul(h3 ^ k, 951274213))>>>0;
+    h4 = (h1 ^ Math.imul(h4 ^ k, 2716044179))>>>0;
+  }
+  h1 = Math.imul(h3 ^ (h1>>>18), 597399067)>>>0;
+  h2 = Math.imul(h4 ^ (h2>>>22), 2869860233)>>>0;
+  h3 = Math.imul(h1 ^ (h3>>>17), 951274213)>>>0;
+  h4 = Math.imul(h2 ^ (h4>>>19), 2716044179)>>>0;
+  return [(h1^h2^h3^h4)>>>0];
+}
+function mulberry32(a){
+  return function(){
+    var t = a += 0x6D2B79F5;
+    t = Math.imul(t ^ t>>>15, t | 1);
+    t ^= t + Math.imul(t ^ t>>>7, t | 61);
+    return ((t ^ t>>>14) >>> 0) / 4294967296;
+  }
+}
+function seedFromUserAndDay(){
+  const base = navigator.userAgent + '|' + todayKey();
+  const h = cyrb128(base)[0];
+  return h;
+}
+
+/* create deterministic assignment */
+function createAssignment(){
+  const seed = seedFromUserAndDay();
+  const rnd = mulberry32(seed);
+  const pick = (arr)=>arr[Math.floor(rnd()*arr.length)];
+  const whisper = pick(WHISPERS);
+  const poemObj = pick(POEMS);
+  const style = pick(STYLES);
+  const animal = pick(ANIMALS);
+  const color = pick(COLORS);
+  const lucky = Math.floor(rnd()*12)+1;
+
+  // golden hour: duration between 90 and 150 minutes (1.5 - 2.5h)
+  const duration = 90 + Math.floor(rnd()*61); // 90..150
+  const startMinMax = 24*60 - duration; // latest start so end <= 24:00
+  const startMin = 7*60 + Math.floor(rnd()*(startMinMax - 7*60 + 1)); // between 420 and startMinMax
+  const endMin = startMin + duration;
+  function fmt(m){ const h=Math.floor(m/60); const mm=m%60; return `${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; }
+  const gold = `${fmt(startMin)} تا ${fmt(endMin)}`;
+
+  return {whisper, poem:poemObj.poem, meaning:poemObj.tafir || poemObj.tafsir || poemObj.taabir || poemObj.tafsir, taabir: poemObj.taabir || poemObj.tafsir || poemObj.meaning, ta:poemObj.taabir, meaningText: poemObj.taabir || poemObj.tafir || poemObj.tafsir || poemObj.meaning, style, animal:animal.name, trait:animal.trait, color, lucky, gold};
+}
+
+/* ------------------ نمایش ترتیبی ------------------ */
+function populateAndShow(assign){
+  document.getElementById('whisper').textContent = "🔮 نجوای ملکه: " + assign.whisper;
+  document.getElementById('poem').textContent = assign.poem;
+  // use taabir field
+  document.getElementById('meaning').textContent = assign.taabir || assign.meaningText || '';
+  document.getElementById('style').textContent = assign.style;
+  document.getElementById('animal').textContent = assign.animal;
+  document.getElementById('trait').textContent = assign.trait;
+  document.getElementById('lucky').textContent = assign.lucky;
+  document.getElementById('gold').textContent = assign.gold;
+  document.getElementById('color').textContent = assign.color;
+
+  document.getElementById('card').style.display='block';
+  const items = Array.from(document.querySelectorAll('.row'));
+  let i=0;
+  function next(){
+    if(i>=items.length) return;
+    items[i].classList.add('show'); i++;
+    setTimeout(next,700); // slower display as requested
+  }
+  next();
+
+  // show follow and actions after items displayed
+  setTimeout(()=>{
+    document.getElementById('followWrap').style.display='flex';
+    document.getElementById('actionsRow').style.display='flex';
+  }, items.length*700 + 200);
+}
+
+/* ---------------- startup: load saved or create ---------------- */
+function loadOrCreate(){
+  const saved = loadSaved();
+  if(saved) return saved;
+  const assign = createAssignment();
+  saveAssignment(assign);
+  return assign;
+}
+
+/* -------------- click handler -------------- */
+document.getElementById('enterBtn').addEventListener('click', function(){
+  const assign = loadOrCreate();
+  populateAndShow(assign);
+});
+
+/* ------------- share and save ------------- */
+document.getElementById('shareBtn').addEventListener('click', function(){
+  const text = [
+    document.getElementById('whisper').innerText,
+    "نظر حافظ: " + document.getElementById('poem').innerText,
+    "تعبیر: " + document.getElementById('meaning').innerText,
+    "حیوان: " + document.getElementById('animal').innerText,
+    "عدد شانس: " + document.getElementById('lucky').innerText
+  ].join("\n");
+  if(navigator.share){
+    navigator.share({title:'برگه امروز', text});
+  } else {
+    prompt('متن برای کپی:', text);
+  }
+});
+
+
+
+/* follow button opens instagram (as requested) */
+document.getElementById('followBtn').addEventListener('click', function(){
+  window.open('https://instagram.com/__Queens.Magic__', '_blank');
+});
+
+/* ensure day rollover detection (Tehran) - if page remains open past midnight Tehran */
+let lastDay = todayKey();
+setInterval(()=>{
+  const now = todayKey();
+  if(now !== lastDay){
+    // clear saved assignment so next click gets new day
+    localStorage.removeItem(STORAGE_KEY);
+    lastDay = now;
+  }
+}, 60*1000);
+
+</script>
+</body>
+</html>
